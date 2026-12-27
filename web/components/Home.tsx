@@ -25,7 +25,7 @@ export default function Home({ loginError }: { loginError?: string }) {
 
   async function logout() {
     try {
-      await api("/auth/logout", "POST");
+      await api("/auth/logout", { method: "POST" });
       sessionStorage.clear(); // forget the selected videos
       setSession("anonymous");
     } catch {
@@ -36,7 +36,7 @@ export default function Home({ loginError }: { loginError?: string }) {
   async function disconnect() {
     if (!confirm("Se quitará el permiso de Google y se borrarán tus datos de esta app. ¿Continuar?")) return;
     try {
-      await api("/auth/connection", "DELETE");
+      await api("/auth/connection", { method: "DELETE" });
       sessionStorage.clear(); // forget the selected videos
       setSession("anonymous");
     } catch {
@@ -77,7 +77,7 @@ export default function Home({ loginError }: { loginError?: string }) {
 
       {session.needsReconnect ? (
         <div className="flex flex-col gap-3 px-3 py-6">
-          <p className="text-sm">El permiso de Google caducó. Vuelve a conectar tu cuenta para seguir.</p>
+          <p className="text-sm">El permiso de Google caducó o cambió. Vuelve a conectar tu cuenta para seguir.</p>
           <LoginLink>Volver a conectar</LoginLink>
         </div>
       ) : (

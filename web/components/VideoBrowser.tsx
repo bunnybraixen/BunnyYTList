@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import FilterBar, { Chip } from "@/components/FilterBar";
+import PlaylistDialog from "@/components/PlaylistDialog";
 import SelectionBar from "@/components/SelectionBar";
 import SyncBar from "@/components/SyncBar";
 import VideoList from "@/components/VideoList";
@@ -18,6 +19,9 @@ export default function VideoBrowser({ onReconnectNeeded }: { onReconnectNeeded:
   const [shorts, setShorts] = useStoredState<ShortsFilter>("shorts", { hide: true, minutes: 3 });
   // Whole videos and not only their ids: a selected video may not be in the current list.
   const [selected, setSelected] = useStoredState<Record<string, Video>>("selection", {}, sessionStorage);
+  // Saved too, so the progress can be seen again after closing the app.
+  const [jobId, setJobId] = useStoredState<number | null>("playlistJob", null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [version, setVersion] = useState(0);
   const [view, setView] = useState<View>(null);
@@ -36,6 +40,14 @@ export default function VideoBrowser({ onReconnectNeeded }: { onReconnectNeeded:
       }),
     [setSelected],
   );
+
+  // The videos that are already in the playlist leave the selection. The others stay.
+  function closeJob(doneVideoIds: string[]) {
+    const done = new Set(doneVideoIds);
+    setSelected((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !done.has(id))));
+    setJobId(null);
+    setIsDialogOpen(false);
+  }
 
   const openView = useCallback((next: View) => {
     mainScroll.current = window.scrollY;
@@ -111,11 +123,23 @@ export default function VideoBrowser({ onReconnectNeeded }: { onReconnectNeeded:
         </ul>
       )}
 
-      {selectedVideos.length > 0 && (
+      {(selectedVideos.length > 0 || jobId !== null) && (
         <SelectionBar
           videos={selectedVideos}
+          hasJob={jobId !== null}
+          onOpenPlaylist={() => setIsDialogOpen(true)}
           onReview={view?.type === "selection" ? undefined : () => openView({ type: "selection" })}
           onClear={() => setSelected({})}
+        />
+      )}
+      {isDialogOpen && (
+        <PlaylistDialog
+          videos={selectedVideos}
+          jobId={jobId}
+          onJobStarted={setJobId}
+          onJobClosed={closeJob}
+          onHide={() => setIsDialogOpen(false)}
+          onReconnectNeeded={onReconnectNeeded}
         />
       )}
     </div>

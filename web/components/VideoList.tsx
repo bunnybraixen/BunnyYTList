@@ -30,7 +30,7 @@ export default function VideoList({ query, version, note, hidden, selected, onTo
   useEffect(() => {
     // If the filters change before the answer arrives, the old request is cancelled.
     const controller = new AbortController();
-    api<VideoPage>(`/videos?${query}`, "GET", controller.signal)
+    api<VideoPage>(`/videos?${query}`, { signal: controller.signal })
       .then((page) => setResult({ request, page }))
       .catch(() => {
         if (!controller.signal.aborted) setFailedRequest(request);

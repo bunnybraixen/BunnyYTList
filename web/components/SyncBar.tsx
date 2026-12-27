@@ -1,15 +1,10 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
-import { api, ApiError, type SyncStatus } from "@/lib/api";
+import { api, errorCode, type SyncStatus } from "@/lib/api";
 import { formatDateTime } from "@/lib/dates";
-
-const errors: Record<string, string> = {
-  quota_exceeded: "Se agotó la cuota diaria de YouTube. Se renueva a medianoche, hora del Pacífico.",
-  youtube_unavailable: "YouTube no respondió. Intenta de nuevo en unos minutos.",
-};
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+import { errorMessage } from "@/lib/messages";
+import { wait } from "@/lib/wait";
 
 type Props = { onSynced: () => void; onReconnectNeeded: () => void };
 
@@ -28,7 +23,7 @@ export default function SyncBar({ onSynced, onReconnectNeeded }: Props) {
 
     async function run() {
       try {
-        await api(`/sync?onlyIfStale=${request.onlyIfStale}`, "POST");
+        await api(`/sync?onlyIfStale=${request.onlyIfStale}`, { method: "POST" });
 
         let didWait = false;
         while (!cancelled) {
@@ -47,7 +42,7 @@ export default function SyncBar({ onSynced, onReconnectNeeded }: Props) {
         }
       } catch (e) {
         if (cancelled) return;
-        if (e instanceof ApiError && e.code === "reconnect_required") reconnectNeeded();
+        if (errorCode(e) === "reconnect_required") reconnectNeeded();
         else setFailed(true);
       }
     }
@@ -67,7 +62,7 @@ export default function SyncBar({ onSynced, onReconnectNeeded }: Props) {
   const isBusy = !failed && (status === null || status.isRunning);
   const error = failed
     ? "No se pudo contactar al servidor."
-    : status?.error && !isBusy && (errors[status.error] ?? "La sincronización falló.");
+    : status?.error && !isBusy && errorMessage(status.error, "La sincronización falló.");
 
   return (
     <section className="border-y border-neutral-200 px-3 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
