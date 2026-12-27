@@ -25,3 +25,7 @@ Necesitas Docker Desktop y un cliente OAuth de Google (aplicación web) con esta
 ```bash
 docker compose run --rm --workdir /src/api.tests api dotnet test
 ```
+
+```bash
+docker compose run --rm --no-deps web npm test
+```
