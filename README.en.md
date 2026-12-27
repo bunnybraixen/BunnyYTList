@@ -4,10 +4,10 @@
 
 Your YouTube subscriptions as compact text, so you don't miss videos in the
 phone app. It gathers what was published in the last 3 weeks, filters it and
-lets you pick several videos at once. I built it for personal use and to learn
+creates a playlist in your account with the ones you pick. I built it for personal use and to learn
 C#, .NET and Next.js.
 
-![List in light mode, list in dark mode with two selected videos, and the view of one channel](docs/screenshot.png)
+![Video list, confirmation to replace a playlist, and finished playlist](docs/screenshot.png)
 
 *Screenshot with made-up videos. The interface is in Spanish.*
 
@@ -18,9 +18,10 @@ C#, .NET and Next.js.
 - Filters by date, channel, text and duration.
 - Tapping a channel shows all its recent videos.
 - Lets you select several videos by tapping anywhere on the row.
+- Creates a playlist with the selected videos. It shows the cost before confirming and
+  lets you retry only the ones that fail.
+- If a playlist with that name already exists, it offers to replace it.
 - Adapts to phones, with light and dark mode.
-
-**In progress:** it doesn't create the YouTube playlist yet. That's next on the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -42,6 +43,7 @@ tokens never reach the browser.
 | `api/YouTube` | YouTube client and quota count |
 | `api/Sync` | Background sync |
 | `api/Videos` | Video list with filters and pagination |
+| `api/Playlists` | Playlist creation and retries |
 | `api.tests` | xUnit tests |
 | `web` | Next.js, TypeScript and Tailwind |
 
@@ -55,7 +57,7 @@ In [Google Cloud](https://console.cloud.google.com):
 
 1. Create a project and enable **YouTube Data API v3**.
 2. In **Google Auth Platform**, set the app up as external and add your email as a test user.
-3. In **Data Access**, add `openid`, `userinfo.email` and `youtube.readonly`.
+3. In **Data Access**, add `openid`, `userinfo.email` and `youtube`.
 4. Create a **Web application** client with this redirect URI:
    `http://localhost:3000/api/auth/google/callback`
 
@@ -113,6 +115,10 @@ them call YouTube.
 | `GET /api/sync` | Sync status and quota used |
 | `POST /api/sync` | Requests a sync |
 | `GET /api/videos` | List with filters and pagination |
+| `POST /api/playlists/preview` | Cost and playlists with the same name |
+| `POST /api/playlists` | Creates a playlist in the background |
+| `GET /api/playlists/jobs/{id}` | Creation progress |
+| `POST /api/playlists/jobs/{id}/retry` | Retries what is missing |
 
 Parameters of `/api/videos`: `from`, `to`, `channelId`, `q`, `minSeconds` and
 `cursor`. Dates are days in Chile, both included. For example:
@@ -127,6 +133,11 @@ Parameters of `/api/videos`: `from`, `to`, `channelId`, `q`, `minSeconds` and
 - **Safe session.** `HttpOnly` and `SameSite` cookie, `Secure` over HTTPS, and a
   required header on every write against CSRF.
 - **One broken channel doesn't stop the rest.** The next sync tries it again.
+- **Safe replacement.** It creates and fills the new playlist first, and deletes the
+  old one only at the end. If something fails, the old one stays intact. It also
+  spends less quota than emptying it video by video.
+- **Retries without duplicates.** Progress is saved video by video, and before
+  retrying it checks what is already in the playlist.
 - **Cursor pagination.** Videos are neither repeated nor skipped if a new one
   arrives while you read.
 - **Dates in UTC.** They are shown and filtered in `America/Santiago`, including
@@ -138,11 +149,12 @@ Parameters of `/api/videos`: `from`, `to`, `channelId`, `q`, `minSeconds` and
 - YouTube doesn't say which videos are Shorts. They are hidden by duration, so it's approximate.
 - With the Google app in Testing mode, the permission expires after 7 days and you must reconnect.
 - The quota shown is our own count. The official one is in Google Cloud.
+- Adding a video costs 50 of the 10,000 daily units: about 190 videos per day.
+- Replacing a playlist changes its link.
 - Search is accent-sensitive.
 
 ## Roadmap
 
-- Create a playlist with the selected videos, showing the cost and retrying the ones that fail
 - Installable PWA on iPhone
 - Deployment guide
 

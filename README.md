@@ -3,11 +3,11 @@
 [English version](README.en.md)
 
 Tus suscripciones de YouTube en texto compacto, para no perderte videos en la
-app del celular. Reúne lo publicado en las últimas 3 semanas, lo filtra y te
-deja marcar varios videos a la vez. Lo hice para uso personal y para aprender
+app del celular. Reúne lo publicado en las últimas 3 semanas, lo filtra y crea
+una playlist en tu cuenta con los que marques. Lo hice para uso personal y para aprender
 C#, .NET y Next.js.
 
-![Lista en modo claro, lista en modo oscuro con dos videos marcados y vista de un canal](docs/screenshot.png)
+![Lista de videos, confirmación para reemplazar una playlist y playlist terminada](docs/screenshot.png)
 
 *Captura con videos ficticios.*
 
@@ -18,9 +18,10 @@ C#, .NET y Next.js.
 - Filtra por fecha, canal, texto y duración.
 - Al tocar un canal, muestra todos sus videos recientes.
 - Permite marcar varios videos tocando cualquier parte de la fila.
+- Crea una playlist con los videos marcados. Muestra el costo antes de confirmar y
+  permite reintentar solo los que fallen.
+- Si ya existe una playlist con ese nombre, ofrece reemplazarla.
 - Se adapta al teléfono, con modo claro y oscuro.
-
-**En desarrollo:** todavía no crea la playlist en YouTube. Es lo próximo del [roadmap](#roadmap).
 
 ## Arquitectura
 
@@ -42,6 +43,7 @@ que los tokens nunca llegan al navegador.
 | `api/YouTube` | Cliente de YouTube y conteo de cuota |
 | `api/Sync` | Sincronización en segundo plano |
 | `api/Videos` | Lista de videos con filtros y paginación |
+| `api/Playlists` | Creación de playlists y reintentos |
 | `api.tests` | Tests con xUnit |
 | `web` | Next.js, TypeScript y Tailwind |
 
@@ -55,7 +57,7 @@ En [Google Cloud](https://console.cloud.google.com):
 
 1. Crea un proyecto y habilita **YouTube Data API v3**.
 2. En **Google Auth Platform**, configura la app como externa y agrega tu correo como usuario de prueba.
-3. En **Acceso a los datos**, agrega `openid`, `userinfo.email` y `youtube.readonly`.
+3. En **Acceso a los datos**, agrega `openid`, `userinfo.email` y `youtube`.
 4. Crea un cliente de tipo **Aplicación web** con esta URI de redirección:
    `http://localhost:3000/api/auth/google/callback`
 
@@ -113,6 +115,10 @@ llama a YouTube.
 | `GET /api/sync` | Estado de la sincronización y cuota usada |
 | `POST /api/sync` | Pide una sincronización |
 | `GET /api/videos` | Lista con filtros y paginación |
+| `POST /api/playlists/preview` | Costo y playlists con el mismo nombre |
+| `POST /api/playlists` | Crea una playlist en segundo plano |
+| `GET /api/playlists/jobs/{id}` | Avance de la creación |
+| `POST /api/playlists/jobs/{id}/retry` | Reintenta lo que falta |
 
 Parámetros de `/api/videos`: `from`, `to`, `channelId`, `q`, `minSeconds` y
 `cursor`. Las fechas son días de Chile, ambos incluidos. Por ejemplo:
@@ -127,6 +133,11 @@ Parámetros de `/api/videos`: `from`, `to`, `channelId`, `q`, `minSeconds` y
 - **Sesión segura.** Cookie `HttpOnly` y `SameSite`, `Secure` con HTTPS, y un
   encabezado obligatorio en cada escritura contra CSRF.
 - **Un canal con problemas no detiene al resto.** La próxima sincronización lo reintenta.
+- **Reemplazo seguro.** Primero crea y llena la playlist nueva, y solo al final borra
+  la anterior. Si algo falla, la anterior sigue intacta. También gasta menos cuota
+  que vaciarla video por video.
+- **Reintentos sin duplicados.** El avance se guarda video a video, y antes de
+  reintentar se revisa qué hay ya en la playlist.
 - **Paginación con cursor.** No se repiten ni se saltan videos si llega uno nuevo
   mientras lees.
 - **Fechas en UTC.** Se muestran y filtran en `America/Santiago`, incluido el
@@ -138,11 +149,12 @@ Parámetros de `/api/videos`: `from`, `to`, `channelId`, `q`, `minSeconds` y
 - YouTube no informa qué videos son Shorts. Se ocultan por duración, así que es aproximado.
 - Con la app de Google en modo Testing, el permiso caduca a los 7 días y hay que volver a conectar.
 - La cuota que se muestra es un conteo propio. La oficial está en Google Cloud.
+- Agregar un video cuesta 50 unidades de las 10.000 diarias: unos 190 videos por día.
+- Al reemplazar una playlist, cambia su enlace.
 - La búsqueda distingue tildes.
 
 ## Roadmap
 
-- Crear una playlist con los videos marcados, con el costo a la vista y reintento de los que fallen
 - PWA instalable en iPhone
 - Guía de despliegue
 
