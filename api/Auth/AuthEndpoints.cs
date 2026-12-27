@@ -1,0 +1,66 @@
+using System.Security.Claims;
+using BunnyYTList.Api.Data;
+using BunnyYTList.Api.YouTube;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.EntityFrameworkCore;
+
+namespace BunnyYTList.Api.Auth;
+
+public record MeResponse(string Email, bool NeedsReconnect);
+
+public static class AuthEndpoints
+{
+    public static void MapAuthEndpoints(this RouteGroupBuilder api)
+    {
+        api.MapGet("/auth/login", () =>
+        {
+            var properties = new GoogleChallengeProperties
+            {
+                RedirectUri = "/",
+                IsPersistent = true, // keep the session after closing the browser
+                Prompt = "consent",  // without this Google sends the refresh token only the first time
+            };
+            return Results.Challenge(properties, [GoogleDefaults.AuthenticationScheme]);
+        });
+
+        api.MapPost("/auth/logout", async (HttpContext http) =>
+        {
+            await http.SignOutAsync();
+            return Results.NoContent();
+        });
+
+        // Revokes the Google permission and deletes everything stored about the user.
+        api.MapDelete("/auth/connection", async (
+            HttpContext http, AppDbContext db, TokenProtector protector, IYouTubeClient youtube, CancellationToken ct) =>
+        {
+            var user = await db.FindUserAsync(http.User, ct);
+            if (user is not null)
+            {
+                // An expired token has nothing left to revoke.
+                if (!user.NeedsReconnect)
+                    await youtube.RevokeAsync(protector.Decrypt(user.EncryptedRefreshToken), ct);
+
+                db.Users.Remove(user);
+                await db.SaveChangesAsync(ct);
+            }
+
+            await http.SignOutAsync();
+            return Results.NoContent();
+        }).RequireAuthorization();
+
+        api.MapGet("/me", async (ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
+        {
+            var user = await db.FindUserAsync(principal, ct);
+            return user is null
+                ? Results.Unauthorized()
+                : Results.Ok(new MeResponse(user.Email, user.NeedsReconnect));
+        }).RequireAuthorization();
+    }
+
+    public static Task<User?> FindUserAsync(this AppDbContext db, ClaimsPrincipal principal, CancellationToken ct)
+    {
+        var googleId = principal.GetGoogleId();
+        return db.Users.SingleOrDefaultAsync(u => u.GoogleId == googleId, ct);
+    }
+}
