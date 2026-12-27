@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import SubscriptionList from "@/components/SubscriptionList";
+import SyncBar from "@/components/SyncBar";
 import { api, ApiError, type Me } from "@/lib/api";
 
 const loginErrors: Record<string, string> = {
@@ -14,6 +15,7 @@ type Session = Me | "loading" | "anonymous" | "error";
 
 export default function Home({ loginError }: { loginError?: string }) {
   const [session, setSession] = useState<Session>("loading");
+  const [syncCount, setSyncCount] = useState(0);
 
   useEffect(() => {
     api<Me>("/me")
@@ -79,7 +81,14 @@ export default function Home({ loginError }: { loginError?: string }) {
           <LoginLink>Volver a conectar</LoginLink>
         </div>
       ) : (
-        <SubscriptionList onReconnectNeeded={() => setSession({ ...session, needsReconnect: true })} />
+        <>
+          <SyncBar
+            onSynced={() => setSyncCount((count) => count + 1)}
+            onReconnectNeeded={() => setSession({ ...session, needsReconnect: true })}
+          />
+          {/* A new key makes React create the list again, so it loads the new data. */}
+          <SubscriptionList key={syncCount} />
+        </>
       )}
 
       <footer className="py-6 text-sm">

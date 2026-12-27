@@ -1,5 +1,12 @@
 export type Me = { email: string; needsReconnect: boolean };
-export type Channel = { id: string; title: string; thumbnailUrl: string | null };
+export type Channel = { id: string; title: string; thumbnailUrl: string | null; videoCount: number };
+export type SyncStatus = {
+  isRunning: boolean;
+  lastSyncedAt: string | null; // UTC
+  error: string | null;
+  quotaUsed: number;
+  quotaLimit: number;
+};
 
 export class ApiError extends Error {
   constructor(
@@ -21,5 +28,7 @@ export async function api<T>(path: string, method = "GET"): Promise<T> {
     throw new ApiError(response.status, body?.code ?? "unknown");
   }
 
-  return response.status === 204 ? (undefined as T) : response.json();
+  // Some answers, like the one of POST /sync, have no body.
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }

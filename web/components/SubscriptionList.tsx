@@ -1,45 +1,47 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, ApiError, type Channel } from "@/lib/api";
+import { api, type Channel } from "@/lib/api";
 
-const errors: Record<string, string> = {
-  quota_exceeded: "Se agotó la cuota diaria de YouTube. Se renueva a medianoche, hora del Pacífico.",
-  youtube_unavailable: "YouTube no respondió. Intenta de nuevo en unos minutos.",
-};
-
-export default function SubscriptionList({ onReconnectNeeded }: { onReconnectNeeded: () => void }) {
-  const [channels, setChannels] = useState<Channel[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+export default function SubscriptionList() {
+  const [channels, setChannels] = useState<Channel[] | "error" | null>(null);
 
   useEffect(() => {
     api<Channel[]>("/subscriptions")
       .then(setChannels)
-      .catch((e) => {
-        const code = e instanceof ApiError ? e.code : "unknown";
-        if (code === "reconnect_required") onReconnectNeeded();
-        else setError(errors[code] ?? "No se pudieron cargar tus canales.");
-      });
-    // Load once, when the list appears.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      .catch(() => setChannels("error"));
   }, []);
 
-  if (error) return <p role="alert" className="py-6 text-sm">{error}</p>;
+  if (channels === "error")
+    return <p role="alert" className="py-6 text-sm">No se pudieron cargar tus canales.</p>;
   if (!channels) return <p className="py-6 text-sm">Cargando canales…</p>;
-  if (channels.length === 0) return <p className="py-6 text-sm">Esta cuenta no tiene suscripciones.</p>;
+  if (channels.length === 0) return <p className="py-6 text-sm">Todavía no hay canales guardados.</p>;
+
+  const videoCount = channels.reduce((total, channel) => total + channel.videoCount, 0);
 
   return (
     <section>
-      <h2 className="pb-1 text-sm text-neutral-600 dark:text-neutral-400">
-        {channels.length} {channels.length === 1 ? "canal" : "canales"}
+      <h2 className="py-1 text-sm text-neutral-600 dark:text-neutral-400">
+        {channels.length} {channels.length === 1 ? "canal" : "canales"} · {videoCount} videos en las últimas 3 semanas
       </h2>
       <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
         {channels.map((channel) => (
-          <li key={channel.id} className="flex items-center gap-2 py-1.5">
+          <li key={channel.id} className="flex items-center gap-2 py-1.5 text-sm">
             {/* Tiny remote thumbnail: next/image would add server work for no gain. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {channel.thumbnailUrl && <img src={channel.thumbnailUrl} alt="" width={24} height={24} loading="lazy" referrerPolicy="no-referrer" className="size-6 rounded-full" />}
-            <span className="truncate text-sm">{channel.title}</span>
+            {channel.thumbnailUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={channel.thumbnailUrl}
+                alt=""
+                width={24}
+                height={24}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="size-6 rounded-full"
+              />
+            )}
+            <span className="truncate">{channel.title}</span>
+            <span className="ml-auto text-neutral-600 tabular-nums dark:text-neutral-400">{channel.videoCount}</span>
           </li>
         ))}
       </ul>
