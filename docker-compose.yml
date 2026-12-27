@@ -1,0 +1,69 @@
+# Local development: docker compose up
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: bunny
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bunny}
+      POSTGRES_DB: bunny
+    ports:
+      - "127.0.0.1:5433:5432" # reachable only from this computer
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bunny"]
+      interval: 2s
+      retries: 15
+
+  api:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    working_dir: /src/api
+    command: dotnet watch run --non-interactive --no-launch-profile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      DOTNET_USE_POLLING_FILE_WATCHER: "true" # sees file changes made from Windows and macOS
+      ConnectionStrings__Default: Host=db;Username=bunny;Password=${POSTGRES_PASSWORD:-bunny};Database=bunny
+      TEST_DB: Host=db;Username=bunny;Password=${POSTGRES_PASSWORD:-bunny}
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      AllowedEmails: ${ALLOWED_EMAILS:-}
+      PublicUrl: ${PUBLIC_URL:-http://localhost:3000}
+      DataProtectionCert: ${DATA_PROTECTION_CERT:-}
+    volumes:
+      - ./api:/src/api
+      - ./api.tests:/src/api.tests
+      # Container builds stay out of your folders, so they do not clash with your local builds.
+      - api-bin:/src/api/bin
+      - api-obj:/src/api/obj
+      - tests-bin:/src/api.tests/bin
+      - tests-obj:/src/api.tests/obj
+      - nuget:/root/.nuget/packages
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: node:24-slim
+    working_dir: /src/web
+    command: sh -c "npm ci && npm run dev"
+    environment:
+      API_URL: http://api:8080
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./web:/src/web
+      - web-modules:/src/web/node_modules
+      - web-next:/src/web/.next
+    depends_on:
+      - api
+
+volumes:
+  db-data:
+  api-bin:
+  api-obj:
+  tests-bin:
+  tests-obj:
+  nuget:
+  web-modules:
+  web-next:
