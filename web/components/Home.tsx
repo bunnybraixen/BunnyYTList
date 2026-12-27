@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import SubscriptionList from "@/components/SubscriptionList";
-import SyncBar from "@/components/SyncBar";
+import VideoBrowser from "@/components/VideoBrowser";
 import { api, ApiError, type Me } from "@/lib/api";
 
 const loginErrors: Record<string, string> = {
@@ -15,7 +14,6 @@ type Session = Me | "loading" | "anonymous" | "error";
 
 export default function Home({ loginError }: { loginError?: string }) {
   const [session, setSession] = useState<Session>("loading");
-  const [syncCount, setSyncCount] = useState(0);
 
   useEffect(() => {
     api<Me>("/me")
@@ -28,6 +26,7 @@ export default function Home({ loginError }: { loginError?: string }) {
   async function logout() {
     try {
       await api("/auth/logout", "POST");
+      sessionStorage.clear(); // forget the selected videos
       setSession("anonymous");
     } catch {
       alert("No se pudo cerrar la sesión. Intenta de nuevo.");
@@ -38,6 +37,7 @@ export default function Home({ loginError }: { loginError?: string }) {
     if (!confirm("Se quitará el permiso de Google y se borrarán tus datos de esta app. ¿Continuar?")) return;
     try {
       await api("/auth/connection", "DELETE");
+      sessionStorage.clear(); // forget the selected videos
       setSession("anonymous");
     } catch {
       alert("No se pudo desconectar. Intenta de nuevo.");
@@ -64,8 +64,8 @@ export default function Home({ loginError }: { loginError?: string }) {
     );
 
   return (
-    <main className="mx-auto max-w-2xl p-3">
-      <header className="flex items-center justify-between gap-3 pb-2">
+    <main className="mx-auto max-w-2xl">
+      <header className="flex items-center justify-between gap-3 px-3 pt-[env(safe-area-inset-top)]">
         <h1 className="font-semibold">BunnyYTList</h1>
         <div className="flex min-w-0 items-center gap-3 text-sm">
           <span className="truncate text-neutral-600 dark:text-neutral-400">{session.email}</span>
@@ -76,22 +76,15 @@ export default function Home({ loginError }: { loginError?: string }) {
       </header>
 
       {session.needsReconnect ? (
-        <div className="flex flex-col gap-3 py-6">
+        <div className="flex flex-col gap-3 px-3 py-6">
           <p className="text-sm">El permiso de Google caducó. Vuelve a conectar tu cuenta para seguir.</p>
           <LoginLink>Volver a conectar</LoginLink>
         </div>
       ) : (
-        <>
-          <SyncBar
-            onSynced={() => setSyncCount((count) => count + 1)}
-            onReconnectNeeded={() => setSession({ ...session, needsReconnect: true })}
-          />
-          {/* A new key makes React create the list again, so it loads the new data. */}
-          <SubscriptionList key={syncCount} />
-        </>
+        <VideoBrowser onReconnectNeeded={() => setSession({ ...session, needsReconnect: true })} />
       )}
 
-      <footer className="py-6 text-sm">
+      <footer className="px-3 pb-24 text-sm">
         <button className="py-2 text-red-700 underline dark:text-red-400" onClick={disconnect}>
           Desconectar y borrar mis datos
         </button>

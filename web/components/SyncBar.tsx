@@ -70,15 +70,15 @@ export default function SyncBar({ onSynced, onReconnectNeeded }: Props) {
     : status?.error && !isBusy && (errors[status.error] ?? "La sincronización falló.");
 
   return (
-    <section className="border-y border-neutral-200 py-1 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
+    <section className="border-y border-neutral-200 px-3 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
       <div className="flex items-center justify-between gap-3">
         <span role="status">
           {isBusy
             ? "Sincronizando…"
             : status?.lastSyncedAt
-              ? `Actualizado: ${formatDateTime(status.lastSyncedAt)}`
+              ? `Actualizado ${formatDateTime(status.lastSyncedAt)}`
               : "Sin sincronizar"}
-          {status && ` · Cuota de hoy: ${status.quotaUsed} de ${status.quotaLimit}`}
+          {status && ` · Cuota ${status.quotaUsed} de ${status.quotaLimit}`}
         </span>
         <button className="py-2 underline disabled:opacity-50" disabled={isBusy} onClick={syncNow}>
           Sincronizar

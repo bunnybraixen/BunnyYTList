@@ -8,6 +8,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: "light dark",
+  viewportFit: "cover", // use the whole iPhone screen; the env(safe-area-*) paddings avoid the notch
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
