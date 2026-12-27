@@ -1,5 +1,7 @@
 using BunnyYTList.Api.Auth;
 using BunnyYTList.Api.Data;
+using BunnyYTList.Api.Sync;
+using BunnyYTList.Api.Videos;
 using BunnyYTList.Api.YouTube;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +34,14 @@ builder.Services.AddDataProtection()
 builder.Services.AddSingleton<TokenProtector>();
 builder.Services.AddSingleton<Google.Apis.Http.IHttpClientFactory, Google.Apis.Http.HttpClientFactory>();
 builder.Services.AddSingleton<IYouTubeClient, GoogleYouTubeClient>();
+builder.Services.AddSingleton<IQuotaTracker, QuotaTracker>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<SyncService>();
+
+// One single worker: the endpoints use it to ask for a sync and ASP.NET runs it in the background.
+builder.Services.AddSingleton<SyncWorker>();
+builder.Services.AddHostedService(services => services.GetRequiredService<SyncWorker>());
+
 builder.Services.AddGoogleLogin(config);
 builder.Services.AddAuthorization();
 
@@ -69,6 +79,7 @@ app.UseAuthorization();
 var api = app.MapGroup("/api");
 api.MapGet("/health", () => Results.Ok());
 api.MapAuthEndpoints();
-api.MapSubscriptionEndpoints();
+api.MapSyncEndpoints();
+api.MapVideoEndpoints();
 
 app.Run();

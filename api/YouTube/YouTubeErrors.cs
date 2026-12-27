@@ -10,6 +10,14 @@ public class YouTubeException(YouTubeError error, Exception? inner = null)
 
 public static class YouTubeErrorHandling
 {
+    // The frontend knows these codes and shows a message for each one.
+    public static string ToCode(this YouTubeError error) => error switch
+    {
+        YouTubeError.ReconnectRequired => "reconnect_required",
+        YouTubeError.QuotaExceeded => "quota_exceeded",
+        _ => "youtube_unavailable",
+    };
+
     // Any endpoint can let a YouTubeException escape: here it becomes a JSON code for the frontend.
     public static void UseYouTubeErrors(this WebApplication app) => app.Use(async (context, next) =>
     {
@@ -19,14 +27,13 @@ public static class YouTubeErrorHandling
         }
         catch (YouTubeException e)
         {
-            var (status, code) = e.Error switch
+            context.Response.StatusCode = e.Error switch
             {
-                YouTubeError.ReconnectRequired => (StatusCodes.Status409Conflict, "reconnect_required"),
-                YouTubeError.QuotaExceeded => (StatusCodes.Status429TooManyRequests, "quota_exceeded"),
-                _ => (StatusCodes.Status502BadGateway, "youtube_unavailable"),
+                YouTubeError.ReconnectRequired => StatusCodes.Status409Conflict,
+                YouTubeError.QuotaExceeded => StatusCodes.Status429TooManyRequests,
+                _ => StatusCodes.Status502BadGateway,
             };
-            context.Response.StatusCode = status;
-            await context.Response.WriteAsJsonAsync(new { code });
+            await context.Response.WriteAsJsonAsync(new { code = e.Error.ToCode() });
         }
     });
 }

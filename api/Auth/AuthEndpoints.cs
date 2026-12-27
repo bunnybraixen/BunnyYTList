@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BunnyYTList.Api.Data;
+using BunnyYTList.Api.Sync;
 using BunnyYTList.Api.YouTube;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Google;
@@ -32,7 +33,8 @@ public static class AuthEndpoints
 
         // Revokes the Google permission and deletes everything stored about the user.
         api.MapDelete("/auth/connection", async (
-            HttpContext http, AppDbContext db, TokenProtector protector, IYouTubeClient youtube, CancellationToken ct) =>
+            HttpContext http, AppDbContext db, TokenProtector protector, IYouTubeClient youtube,
+            TimeProvider clock, CancellationToken ct) =>
         {
             var user = await db.FindUserAsync(http.User, ct);
             if (user is not null)
@@ -43,6 +45,7 @@ public static class AuthEndpoints
 
                 db.Users.Remove(user);
                 await db.SaveChangesAsync(ct);
+                await SyncService.DeleteExpiredDataAsync(db, clock.GetUtcNow().UtcDateTime, ct);
             }
 
             await http.SignOutAsync();

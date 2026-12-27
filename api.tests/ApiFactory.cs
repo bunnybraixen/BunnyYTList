@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using BunnyYTList.Api.Auth;
 using BunnyYTList.Api.Data;
+using BunnyYTList.Api.Sync;
 using BunnyYTList.Api.YouTube;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Hosting;
@@ -23,8 +24,10 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     public string ConnectionString { get; init; } = $"{TestServer};Database=test_{Guid.NewGuid():N}";
     public FakeYouTubeClient YouTube { get; } = new();
+    public TestClock Clock { get; } = new();
 
     // What the fake Google answers during login.
+    public string GoogleId { get; set; } = "google-1";
     public string Email { get; set; } = "me@example.com";
     public string GrantedScope { get; set; } = $"openid email {AuthSetup.YouTubeScope}";
     public string RefreshToken { get; set; } = "refresh-1";
@@ -41,6 +44,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IYouTubeClient>(YouTube);
+            services.AddSingleton<TimeProvider>(Clock);
             services.Configure<GoogleOptions>(GoogleDefaults.AuthenticationScheme,
                 options => options.BackchannelHttpHandler = new FakeHttpHandler(AnswerAsGoogle));
         });
@@ -52,7 +56,7 @@ public class ApiFactory : WebApplicationFactory<Program>
                 {"access_token":"access","token_type":"Bearer","expires_in":3600,
                  "refresh_token":"{{RefreshToken}}","scope":"{{GrantedScope}}"}
                 """)
-            : FakeHttpHandler.Json($$"""{"sub":"google-1","email":"{{Email}}","email_verified":true}""");
+            : FakeHttpHandler.Json($$"""{"sub":"{{GoogleId}}","email":"{{Email}}","email_verified":true}""");
 
     public HttpClient CreateBrowser()
     {
@@ -73,6 +77,14 @@ public class ApiFactory : WebApplicationFactory<Program>
         return await browser.GetAsync($"/api/auth/google/callback?code=abc&state={Uri.EscapeDataString(state)}");
     }
 
+    // Runs a sync directly, without the background worker.
+    public async Task SyncAsync()
+    {
+        using var scope = Services.CreateScope();
+        var user = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.SingleAsync();
+        await scope.ServiceProvider.GetRequiredService<SyncService>().SyncAsync(user.Id, default);
+    }
+
     public async Task<T> QueryDbAsync<T>(Func<AppDbContext, Task<T>> query)
     {
         using var scope = Services.CreateScope();
@@ -86,24 +98,11 @@ public class ApiFactory : WebApplicationFactory<Program>
     }
 }
 
-public class FakeYouTubeClient : IYouTubeClient
+// The real clock, but tests can move it forward.
+public class TestClock : TimeProvider
 {
-    public List<YouTubeChannel> Channels { get; } = [new("UC1", "Canal uno", null)];
-    public YouTubeError? Error { get; set; }
-    public List<string> TokensUsed { get; } = [];
-    public List<string> RevokedTokens { get; } = [];
-
-    public Task<List<YouTubeChannel>> GetSubscriptionsAsync(string refreshToken, CancellationToken ct)
-    {
-        TokensUsed.Add(refreshToken);
-        return Error is { } error ? throw new YouTubeException(error) : Task.FromResult(Channels);
-    }
-
-    public Task RevokeAsync(string refreshToken, CancellationToken ct)
-    {
-        RevokedTokens.Add(refreshToken);
-        return Task.CompletedTask;
-    }
+    public TimeSpan Offset { get; set; }
+    public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Offset;
 }
 
 public class FakeHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
