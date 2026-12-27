@@ -39,9 +39,14 @@ public static class AuthEndpoints
             var user = await db.FindUserAsync(http.User, ct);
             if (user is not null)
             {
-                // An expired token has nothing left to revoke.
-                if (!user.NeedsReconnect)
+                try
+                {
                     await youtube.RevokeAsync(protector.Decrypt(user.EncryptedRefreshToken), ct);
+                }
+                catch (YouTubeException e) when (e.Error == YouTubeError.ReconnectRequired)
+                {
+                    // The token cannot be read any more. The data is deleted anyway.
+                }
 
                 db.Users.Remove(user);
                 await db.SaveChangesAsync(ct);

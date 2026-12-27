@@ -155,6 +155,7 @@ public class SyncService(
     public static async Task DeleteExpiredDataAsync(AppDbContext db, DateTime now, CancellationToken ct)
     {
         await db.Videos.Where(v => v.PublishedAt < now - VideoWindow).ExecuteDeleteAsync(ct);
+        await db.PlaylistJobs.Where(j => j.CreatedAt < now - MaxDataAge).ExecuteDeleteAsync(ct);
 
         // Deleting a channel also deletes its videos and subscriptions (cascade).
         await db.Channels

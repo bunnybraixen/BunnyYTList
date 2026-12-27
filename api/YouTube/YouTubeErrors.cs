@@ -1,6 +1,14 @@
 namespace BunnyYTList.Api.YouTube;
 
-public enum YouTubeError { ReconnectRequired, QuotaExceeded, Unavailable }
+public enum YouTubeError
+{
+    ReconnectRequired,
+    QuotaExceeded,
+    Unavailable,       // temporary or unknown: trying again may work
+    VideoUnavailable,  // deleted or private video
+    PlaylistNotFound,
+    ChannelRequired,   // YouTube accounts without a channel cannot have playlists
+}
 
 public class YouTubeException(YouTubeError error, Exception? inner = null)
     : Exception($"YouTube error: {error}", inner)
@@ -15,6 +23,9 @@ public static class YouTubeErrorHandling
     {
         YouTubeError.ReconnectRequired => "reconnect_required",
         YouTubeError.QuotaExceeded => "quota_exceeded",
+        YouTubeError.VideoUnavailable => "video_unavailable",
+        YouTubeError.PlaylistNotFound => "playlist_not_found",
+        YouTubeError.ChannelRequired => "channel_required",
         _ => "youtube_unavailable",
     };
 

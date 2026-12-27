@@ -150,6 +150,83 @@ public class GoogleYouTubeClientTests
         Assert.Equal([3723, 86401, null], videos.Select(v => v.DurationSeconds));
     }
 
+    [Fact]
+    public async Task Creates_a_playlist_and_adds_a_video()
+    {
+        var bodies = new List<string>();
+        var client = CreateClient(request =>
+        {
+            Assert.Equal(HttpMethod.Post, request.Method);
+            bodies.Add(ReadBody(request));
+            return FakeHttpHandler.Json("""{"id":"PL1"}""");
+        });
+
+        var id = await client.CreatePlaylistAsync("refresh", "BunnyList", "private", default);
+        await client.AddToPlaylistAsync("refresh", id, "v1", default);
+
+        Assert.Equal("PL1", id);
+        Assert.Contains("\"title\":\"BunnyList\"", bodies[0]);
+        Assert.Contains("\"privacyStatus\":\"private\"", bodies[0]);
+        Assert.Contains("\"playlistId\":\"PL1\"", bodies[1]);
+        Assert.Contains("\"videoId\":\"v1\"", bodies[1]);
+        Assert.Equal(100, _quota.Units);
+    }
+
+    [Theory]
+    [InlineData("videoNotFound", YouTubeError.VideoUnavailable)]
+    [InlineData("playlistNotFound", YouTubeError.PlaylistNotFound)]
+    public async Task Tells_apart_a_missing_video_and_a_missing_playlist(string reason, YouTubeError expected)
+    {
+        var client = CreateClient(_ => FakeHttpHandler.Json(
+            $$$"""{"error":{"code":404,"message":"x","errors":[{"reason":"{{{reason}}}","message":"x"}]}}""",
+            HttpStatusCode.NotFound));
+
+        var error = await Assert.ThrowsAsync<YouTubeException>(
+            () => client.AddToPlaylistAsync("refresh", "PL1", "v1", default));
+
+        Assert.Equal(expected, error.Error);
+    }
+
+    [Fact]
+    public async Task Writes_are_never_repeated_automatically()
+    {
+        var calls = 0;
+        var client = CreateClient(_ =>
+        {
+            calls++;
+            return FakeHttpHandler.Json("{}", HttpStatusCode.ServiceUnavailable);
+        });
+
+        await Assert.ThrowsAsync<YouTubeException>(() => client.AddToPlaylistAsync("refresh", "PL1", "v1", default));
+
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task Deletes_a_playlist()
+    {
+        HttpRequestMessage? sent = null;
+        var client = CreateClient(request =>
+        {
+            sent = request;
+            return new HttpResponseMessage(HttpStatusCode.NoContent) { Content = new StringContent("") };
+        });
+
+        await client.DeletePlaylistAsync("refresh", "PL1", default);
+
+        Assert.Equal(HttpMethod.Delete, sent!.Method);
+        Assert.Contains("id=PL1", sent.RequestUri!.Query);
+    }
+
+    // The Google library compresses the body.
+    private static string ReadBody(HttpRequestMessage request)
+    {
+        var stream = request.Content!.ReadAsStream();
+        if (request.Content.Headers.ContentEncoding.Contains("gzip"))
+            stream = new System.IO.Compression.GZipStream(stream, System.IO.Compression.CompressionMode.Decompress);
+        return new StreamReader(stream).ReadToEnd();
+    }
+
     // Simulates a playlist with several pages: the token of each page is its number.
     private static Func<HttpRequestMessage, HttpResponseMessage> Pages(params string[][] pages) => request =>
     {

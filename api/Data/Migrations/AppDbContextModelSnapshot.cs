@@ -45,6 +45,76 @@ namespace BunnyYTList.Api.Data.Migrations
                     b.ToTable("Channels");
                 });
 
+            modelBuilder.Entity("BunnyYTList.Api.Data.PlaylistJob", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Privacy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReplacesPlaylistId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("YouTubePlaylistId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PlaylistJobs");
+                });
+
+            modelBuilder.Entity("BunnyYTList.Api.Data.PlaylistJobItem", b =>
+                {
+                    b.Property<int>("JobId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("VideoId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("JobId", "Position");
+
+                    b.ToTable("PlaylistJobItem");
+                });
+
             modelBuilder.Entity("BunnyYTList.Api.Data.QuotaUsage", b =>
                 {
                     b.Property<DateOnly>("Day")
@@ -161,6 +231,26 @@ namespace BunnyYTList.Api.Data.Migrations
                     b.ToTable("DataProtectionKeys");
                 });
 
+            modelBuilder.Entity("BunnyYTList.Api.Data.PlaylistJob", b =>
+                {
+                    b.HasOne("BunnyYTList.Api.Data.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("BunnyYTList.Api.Data.PlaylistJobItem", b =>
+                {
+                    b.HasOne("BunnyYTList.Api.Data.PlaylistJob", null)
+                        .WithMany("Items")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BunnyYTList.Api.Data.Subscription", b =>
                 {
                     b.HasOne("BunnyYTList.Api.Data.Channel", "Channel")
@@ -189,6 +279,11 @@ namespace BunnyYTList.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Channel");
+                });
+
+            modelBuilder.Entity("BunnyYTList.Api.Data.PlaylistJob", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

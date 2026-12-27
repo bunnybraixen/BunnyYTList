@@ -1,12 +1,13 @@
 using System.Collections.Concurrent;
-using System.Net;
 using System.Xml;
 using Google;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Auth.OAuth2.Responses;
+using Google.Apis.Http;
 using Google.Apis.Services;
 using Google.Apis.YouTube.v3;
+using Google.Apis.YouTube.v3.Data;
 using IHttpClientFactory = Google.Apis.Http.IHttpClientFactory;
 
 namespace BunnyYTList.Api.YouTube;
@@ -15,6 +16,9 @@ public class GoogleYouTubeClient(
     IConfiguration config, IHttpClientFactory httpClientFactory, IQuotaTracker quota,
     ILogger<GoogleYouTubeClient> logger) : IYouTubeClient
 {
+    public const int ReadCost = 1;
+    public const int WriteCost = 50;
+
     private const int MaxPageSize = 50; // YouTube's limit, both for results per page and ids per call
 
     // Each service remembers its access token, which lasts one hour. It only lives in memory.
@@ -33,7 +37,7 @@ public class GoogleYouTubeClient(
             request.Order = SubscriptionsResource.ListRequest.OrderEnum.Alphabetical;
             request.PageToken = pageToken;
 
-            var page = await ReadAsync(request, ct);
+            var page = await ExecuteAsync(request, ReadCost, ct);
             channels.AddRange((page.Items ?? []).Select(item => new YouTubeChannel(
                 item.Snippet.ResourceId.ChannelId,
                 item.Snippet.Title,
@@ -56,7 +60,7 @@ public class GoogleYouTubeClient(
             request.Id = ids;
             request.MaxResults = MaxPageSize; // the default is 5, even when asking for 50 ids
 
-            var page = await ReadAsync(request, ct);
+            var page = await ExecuteAsync(request, ReadCost, ct);
             foreach (var channel in page.Items ?? [])
             {
                 var uploads = channel.ContentDetails?.RelatedPlaylists?.Uploads;
@@ -81,12 +85,12 @@ public class GoogleYouTubeClient(
             request.MaxResults = MaxPageSize;
             request.PageToken = pageToken;
 
-            Google.Apis.YouTube.v3.Data.PlaylistItemListResponse page;
+            PlaylistItemListResponse page;
             try
             {
-                page = await ReadAsync(request, ct);
+                page = await ExecuteAsync(request, ReadCost, ct);
             }
-            catch (YouTubeException e) when (e.InnerException is GoogleApiException { HttpStatusCode: HttpStatusCode.NotFound })
+            catch (YouTubeException e) when (e.Error == YouTubeError.PlaylistNotFound)
             {
                 return []; // a channel that never uploaded a video has no uploads playlist
             }
@@ -118,7 +122,7 @@ public class GoogleYouTubeClient(
             var request = GetService(refreshToken).Videos.List("snippet,contentDetails");
             request.Id = ids;
 
-            var page = await ReadAsync(request, ct);
+            var page = await ExecuteAsync(request, ReadCost, ct);
             videos.AddRange((page.Items ?? []).Select(video => new YouTubeVideo(
                 video.Id,
                 video.Snippet.Title,
@@ -128,6 +132,76 @@ public class GoogleYouTubeClient(
 
         return videos;
     }
+
+    public async Task<List<YouTubePlaylist>> GetPlaylistsAsync(string refreshToken, CancellationToken ct)
+    {
+        var playlists = new List<YouTubePlaylist>();
+        string? pageToken = null;
+
+        do
+        {
+            var request = GetService(refreshToken).Playlists.List("snippet,contentDetails");
+            request.Mine = true;
+            request.MaxResults = MaxPageSize;
+            request.PageToken = pageToken;
+
+            var page = await ExecuteAsync(request, ReadCost, ct);
+            playlists.AddRange((page.Items ?? []).Select(playlist => new YouTubePlaylist(
+                playlist.Id, playlist.Snippet.Title, (int)(playlist.ContentDetails?.ItemCount ?? 0))));
+            pageToken = page.NextPageToken;
+        } while (!string.IsNullOrEmpty(pageToken));
+
+        return playlists;
+    }
+
+    public async Task<HashSet<string>> GetPlaylistVideoIdsAsync(
+        string refreshToken, string playlistId, CancellationToken ct)
+    {
+        var videoIds = new HashSet<string>();
+        string? pageToken = null;
+
+        do
+        {
+            var request = GetService(refreshToken).PlaylistItems.List("contentDetails");
+            request.PlaylistId = playlistId;
+            request.MaxResults = MaxPageSize;
+            request.PageToken = pageToken;
+
+            var page = await ExecuteAsync(request, ReadCost, ct);
+            videoIds.UnionWith((page.Items ?? []).Select(item => item.ContentDetails.VideoId));
+            pageToken = page.NextPageToken;
+        } while (!string.IsNullOrEmpty(pageToken));
+
+        return videoIds;
+    }
+
+    public async Task<string> CreatePlaylistAsync(
+        string refreshToken, string name, string privacy, CancellationToken ct)
+    {
+        var playlist = new Playlist
+        {
+            Snippet = new PlaylistSnippet { Title = name },
+            Status = new PlaylistStatus { PrivacyStatus = privacy },
+        };
+        var request = GetService(refreshToken).Playlists.Insert(playlist, "snippet,status");
+        return (await ExecuteAsync(request, WriteCost, ct)).Id;
+    }
+
+    public Task AddToPlaylistAsync(string refreshToken, string playlistId, string videoId, CancellationToken ct)
+    {
+        var item = new PlaylistItem
+        {
+            Snippet = new PlaylistItemSnippet
+            {
+                PlaylistId = playlistId,
+                ResourceId = new ResourceId { Kind = "youtube#video", VideoId = videoId },
+            },
+        };
+        return ExecuteAsync(GetService(refreshToken).PlaylistItems.Insert(item, "snippet"), WriteCost, ct);
+    }
+
+    public Task DeletePlaylistAsync(string refreshToken, string playlistId, CancellationToken ct) =>
+        ExecuteAsync(GetService(refreshToken).Playlists.Delete(playlistId), WriteCost, ct);
 
     public async Task RevokeAsync(string refreshToken, CancellationToken ct)
     {
@@ -164,6 +238,8 @@ public class GoogleYouTubeClient(
         {
             ApplicationName = "BunnyYTList",
             HttpClientFactory = httpClientFactory,
+            // Without automatic retries: repeating "add video" could add it twice. We retry after checking.
+            DefaultExponentialBackOffPolicy = ExponentialBackOffPolicy.None,
             HttpClientInitializer = new UserCredential(
                 CreateFlow(), "user", new TokenResponse { RefreshToken = token }),
         }));
@@ -178,11 +254,11 @@ public class GoogleYouTubeClient(
         HttpClientFactory = httpClientFactory,
     });
 
-    // Every read goes through here: it counts the quota (1 unit per page) and
+    // Every call goes through here: it counts the quota and
     // translates Google's exceptions into the few cases the app cares about.
-    private async Task<T> ReadAsync<T>(YouTubeBaseServiceRequest<T> request, CancellationToken ct)
+    private async Task<T> ExecuteAsync<T>(YouTubeBaseServiceRequest<T> request, int cost, CancellationToken ct)
     {
-        await quota.AddAsync(1, ct);
+        await quota.AddAsync(cost, ct);
 
         try
         {
@@ -201,6 +277,9 @@ public class GoogleYouTubeClient(
             {
                 "quotaExceeded" or "dailyLimitExceeded" => YouTubeError.QuotaExceeded,
                 "authError" or "insufficientPermissions" => YouTubeError.ReconnectRequired,
+                "videoNotFound" => YouTubeError.VideoUnavailable,
+                "playlistNotFound" => YouTubeError.PlaylistNotFound,
+                "youtubeSignupRequired" => YouTubeError.ChannelRequired,
                 _ => YouTubeError.Unavailable,
             }, e);
         }

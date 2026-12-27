@@ -6,6 +6,8 @@ public record YouTubeUpload(string VideoId, DateTime PublishedAt);
 
 public record YouTubeVideo(string Id, string Title, int? DurationSeconds, string? ThumbnailUrl);
 
+public record YouTubePlaylist(string Id, string Title, int VideoCount);
+
 // The only door to Google. Tests replace it with a fake.
 public interface IYouTubeClient
 {
@@ -22,6 +24,17 @@ public interface IYouTubeClient
     // Private and deleted videos are missing from the result.
     Task<List<YouTubeVideo>> GetVideosAsync(
         string refreshToken, IReadOnlyCollection<string> videoIds, CancellationToken ct);
+
+    Task<List<YouTubePlaylist>> GetPlaylistsAsync(string refreshToken, CancellationToken ct);
+
+    Task<HashSet<string>> GetPlaylistVideoIdsAsync(string refreshToken, string playlistId, CancellationToken ct);
+
+    // Returns the id of the new playlist.
+    Task<string> CreatePlaylistAsync(string refreshToken, string name, string privacy, CancellationToken ct);
+
+    Task AddToPlaylistAsync(string refreshToken, string playlistId, string videoId, CancellationToken ct);
+
+    Task DeletePlaylistAsync(string refreshToken, string playlistId, CancellationToken ct);
 
     Task RevokeAsync(string refreshToken, CancellationToken ct);
 }

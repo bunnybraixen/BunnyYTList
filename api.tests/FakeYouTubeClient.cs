@@ -57,6 +57,60 @@ public class FakeYouTubeClient : IYouTubeClient
         return Task.FromResult(videoIds.Where(_videos.ContainsKey).Select(id => _videos[id].Details).ToList());
     }
 
+    // --- Playlists ---
+
+    public class Playlist(string title, params string[] videoIds)
+    {
+        public string Title { get; } = title;
+        public string Privacy { get; set; } = "private";
+        public List<string> VideoIds { get; } = [.. videoIds];
+    }
+
+    public Dictionary<string, Playlist> Playlists { get; } = [];
+    public Dictionary<string, YouTubeError> AddErrors { get; } = []; // by video id
+    public HashSet<string> LostAnswers { get; } = []; // YouTube adds the video, but we get an error
+    public YouTubeError? DeleteError { get; set; }
+    public List<string> AddCalls { get; } = [];
+    public TaskCompletionSource? BlockAdds { get; set; } // keeps a job running until the test releases it
+
+    public Task<List<YouTubePlaylist>> GetPlaylistsAsync(string refreshToken, CancellationToken ct)
+    {
+        ThrowIf(Error);
+        return Task.FromResult(Playlists.Select(p => new YouTubePlaylist(p.Key, p.Value.Title, p.Value.VideoIds.Count)).ToList());
+    }
+
+    public Task<HashSet<string>> GetPlaylistVideoIdsAsync(string refreshToken, string playlistId, CancellationToken ct) =>
+        Task.FromResult(Find(playlistId).VideoIds.ToHashSet());
+
+    public Task<string> CreatePlaylistAsync(string refreshToken, string name, string privacy, CancellationToken ct)
+    {
+        ThrowIf(Error);
+        var id = $"PL-new-{Playlists.Count}";
+        Playlists[id] = new Playlist(name) { Privacy = privacy };
+        return Task.FromResult(id);
+    }
+
+    public async Task AddToPlaylistAsync(string refreshToken, string playlistId, string videoId, CancellationToken ct)
+    {
+        if (BlockAdds is not null)
+            await BlockAdds.Task;
+        AddCalls.Add(videoId);
+        ThrowIf(AddErrors.TryGetValue(videoId, out var error) ? error : null);
+        Find(playlistId).VideoIds.Add(videoId);
+        ThrowIf(LostAnswers.Remove(videoId) ? YouTubeError.Unavailable : null);
+    }
+
+    public Task DeletePlaylistAsync(string refreshToken, string playlistId, CancellationToken ct)
+    {
+        ThrowIf(DeleteError);
+        Find(playlistId);
+        Playlists.Remove(playlistId);
+        return Task.CompletedTask;
+    }
+
+    private Playlist Find(string id) =>
+        Playlists.GetValueOrDefault(id) ?? throw new YouTubeException(YouTubeError.PlaylistNotFound);
+
     public Task RevokeAsync(string refreshToken, CancellationToken ct)
     {
         RevokedTokens.Add(refreshToken);

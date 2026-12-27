@@ -1,5 +1,6 @@
 using BunnyYTList.Api.Auth;
 using BunnyYTList.Api.Data;
+using BunnyYTList.Api.Playlists;
 using BunnyYTList.Api.Sync;
 using BunnyYTList.Api.Videos;
 using BunnyYTList.Api.YouTube;
@@ -38,9 +39,13 @@ builder.Services.AddSingleton<IQuotaTracker, QuotaTracker>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<SyncService>();
 
-// One single worker: the endpoints use it to ask for a sync and ASP.NET runs it in the background.
+builder.Services.AddScoped<PlaylistService>();
+
+// Registered twice on purpose: the endpoints need the same worker that ASP.NET runs in the background.
 builder.Services.AddSingleton<SyncWorker>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SyncWorker>());
+builder.Services.AddSingleton<PlaylistWorker>();
+builder.Services.AddHostedService(services => services.GetRequiredService<PlaylistWorker>());
 
 builder.Services.AddGoogleLogin(config);
 builder.Services.AddAuthorization();
@@ -81,5 +86,6 @@ api.MapGet("/health", () => Results.Ok());
 api.MapAuthEndpoints();
 api.MapSyncEndpoints();
 api.MapVideoEndpoints();
+api.MapPlaylistEndpoints();
 
 app.Run();

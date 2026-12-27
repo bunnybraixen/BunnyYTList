@@ -10,7 +10,8 @@ namespace BunnyYTList.Api.Auth;
 
 public static class AuthSetup
 {
-    public const string YouTubeScope = "https://www.googleapis.com/auth/youtube.readonly";
+    // Read subscriptions and manage playlists. "youtube.readonly" cannot create them.
+    public const string YouTubeScope = "https://www.googleapis.com/auth/youtube";
 
     public static void AddGoogleLogin(this IServiceCollection services, IConfiguration config)
     {
