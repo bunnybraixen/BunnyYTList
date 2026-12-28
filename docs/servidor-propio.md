@@ -97,10 +97,15 @@ sed -i '/^DATA_PROTECTION_CERT=/d' .env
 ```
 
 ```bash
-echo "DATA_PROTECTION_CERT=$(docker compose -f docker-compose.prod.yml run --rm --no-deps -T api generate-key)" >> .env
+printf '\nDATA_PROTECTION_CERT=%s\n' "$(docker compose -f docker-compose.prod.yml run --rm --no-deps -T api generate-key | grep '^MII')" >> .env
 ```
 
-El segundo tarda unos minutos, porque compila la API.
+El segundo tarda unos minutos, porque compila la API. `grep` descarta los mensajes de la
+compilación y deja solo la clave. Comprueba que se guardó, sin mostrarla; debe responder `1`:
+
+```bash
+grep -c '^DATA_PROTECTION_CERT=MII' .env
+```
 
 ## 5. Google Cloud
 
