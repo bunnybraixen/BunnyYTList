@@ -13,7 +13,7 @@ type Props = {
 };
 
 const field =
-  "mt-1 h-11 w-full rounded-lg border border-neutral-300 bg-transparent px-3 text-base dark:border-neutral-700 dark:bg-neutral-900";
+  "mt-1 h-11 w-full rounded-xl border border-line bg-subtle px-3 text-base";
 
 const count = (n: number) => `${n} ${n === 1 ? "video" : "videos"}`;
 
@@ -61,7 +61,7 @@ export default function PlaylistForm({ videos, onCreated, onCancel, onReconnectN
     });
 
   const alert = error && (
-    <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+    <p role="alert" className="text-sm text-danger">
       {error}
     </p>
   );
@@ -75,7 +75,7 @@ export default function PlaylistForm({ videos, onCreated, onCancel, onReconnectN
           loadPreview();
         }}
       >
-        <h2 className="text-lg font-semibold">Crear playlist con {count(videos.length)}</h2>
+        <h2 className="text-lg font-bold">Crear playlist con {count(videos.length)}</h2>
         <label className="text-sm">
           Nombre
           <input required maxLength={150} value={name} onChange={(e) => setName(e.target.value)} className={field} />
@@ -105,7 +105,7 @@ export default function PlaylistForm({ videos, onCreated, onCancel, onReconnectN
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold break-words">
+      <h2 className="text-lg font-bold break-words">
         ¿Crear “{name.trim()}” con {count(videos.length)}?
       </h2>
 
@@ -121,7 +121,7 @@ export default function PlaylistForm({ videos, onCreated, onCancel, onReconnectN
             Conservarla y crear otra con el mismo nombre
           </Option>
           {replaceId && (
-            <p className="pt-1 text-red-700 dark:text-red-400">
+            <p className="pt-1 text-danger">
               La anterior se borra al final, cuando la nueva esté lista. No se puede deshacer y su enlace dejará de
               funcionar.
             </p>
@@ -151,13 +151,13 @@ type OptionProps = { value: string; selected: string; onSelect: (value: string) 
 
 function Option({ value, selected, onSelect, children }: OptionProps) {
   return (
-    <label className="flex min-h-11 items-center gap-3 rounded-lg border border-neutral-300 px-3 py-2 has-checked:border-rose-700 dark:border-neutral-700">
+    <label className="flex min-h-11 items-center gap-3 rounded-xl border border-line px-3 py-2 has-checked:border-accent has-checked:bg-accent-soft">
       <input
         type="radio"
         name="replace"
         checked={selected === value}
         onChange={() => onSelect(value)}
-        className="size-4 shrink-0 accent-rose-600"
+        className="size-4 shrink-0 accent-accent"
       />
       {children}
     </label>

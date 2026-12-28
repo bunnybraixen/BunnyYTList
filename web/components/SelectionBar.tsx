@@ -1,5 +1,6 @@
 import type { Video } from "@/lib/api";
 import { formatDuration } from "@/lib/dates";
+import { textButton } from "@/lib/styles";
 
 type Props = {
   videos: Video[];
@@ -13,25 +14,25 @@ export default function SelectionBar({ videos, hasJob, onReview, onClear, onOpen
   const seconds = videos.reduce((total, video) => total + (video.durationSeconds ?? 0), 0);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-300 bg-white pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] dark:border-neutral-700 dark:bg-neutral-900">
-      <div className="mx-auto flex h-14 max-w-2xl items-center gap-4 px-3 text-sm">
+    <div className="fixed inset-x-0 bottom-0 z-20 bg-linear-to-t from-bg from-40% to-transparent pr-[env(safe-area-inset-right)] pb-[max(0.375rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)]">
+      <div className="mx-2 flex h-13 max-w-[41rem] items-center gap-4 rounded-2xl border border-line bg-surface pr-1.5 pl-3 text-sm shadow-card sm:mx-auto">
         <p role="status" className="mr-auto leading-tight">
-          <strong>{videos.length}</strong> {videos.length === 1 ? "video" : "videos"}
-          <span className="block text-xs text-neutral-600 tabular-nums dark:text-neutral-400">
+          <strong className="text-accent">{videos.length}</strong> {videos.length === 1 ? "video" : "videos"}
+          <span className="block text-xs text-muted tabular-nums">
             {formatDuration(seconds)}
           </span>
         </p>
         {videos.length > 0 && (
-          <button className="py-3 underline" onClick={onClear}>
+          <button className={`${textButton} py-3`} onClick={onClear}>
             Quitar
           </button>
         )}
         {onReview && videos.length > 0 && (
-          <button className="py-3 underline" onClick={onReview}>
+          <button className={`${textButton} py-3`} onClick={onReview}>
             Revisar
           </button>
         )}
-        <button className="rounded-lg bg-rose-700 px-4 py-2 font-medium text-white" onClick={onOpenPlaylist}>
+        <button className="rounded-xl bg-accent px-3.5 py-2.5 font-bold text-accent-ink transition active:scale-[0.98]" onClick={onOpenPlaylist}>
           {hasJob ? "Ver playlist" : "Crear playlist"}
         </button>
       </div>

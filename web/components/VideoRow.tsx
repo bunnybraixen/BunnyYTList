@@ -9,15 +9,24 @@ type Props = {
   onOpenChannel?: (id: string, title: string) => void; // missing when the channel is already open
 };
 
+// The same channel always gets the same color, which makes it easy to spot in a long list.
+const channelColors = ["text-channel-1", "text-channel-2", "text-channel-3", "text-channel-4"];
+
+function channelColor(id: string) {
+  let sum = 0;
+  for (const letter of id) sum += letter.charCodeAt(0);
+  return channelColors[sum % channelColors.length];
+}
+
 function VideoRow({ video, selected, onToggle, onOpenChannel }: Props) {
   return (
-    <li className="relative flex min-h-11 items-center gap-2 px-3 py-1 has-checked:bg-rose-100 has-focus-visible:outline-2 dark:has-checked:bg-rose-950">
+    <li className="relative flex min-h-11 items-center gap-2 px-2.5 py-1 has-checked:bg-accent-soft has-checked:shadow-[inset_3px_0_var(--accent)] has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent">
       <input
         id={`video-${video.id}`}
         type="checkbox"
         checked={selected}
         onChange={() => onToggle(video)}
-        className="size-4 shrink-0 scroll-mt-32 scroll-mb-20 accent-rose-600"
+        className="size-4 shrink-0 scroll-mt-32 scroll-mb-20 accent-accent"
       />
       {/* Tiny remote thumbnail: next/image would add server work for no gain. */}
       {video.thumbnailUrl && (
@@ -29,29 +38,29 @@ function VideoRow({ video, selected, onToggle, onOpenChannel }: Props) {
           height={32}
           loading="lazy"
           referrerPolicy="no-referrer"
-          className="h-8 w-14 shrink-0 rounded object-cover"
+          className="h-8 w-14 shrink-0 rounded-md bg-subtle object-cover"
         />
       )}
       <div className="min-w-0 flex-1">
         {/* The label grows (after:inset-0) to cover the row, so touching anywhere selects the video. */}
         <label
           htmlFor={`video-${video.id}`}
-          className="block cursor-pointer truncate text-sm leading-5 after:absolute after:inset-0"
+          className="block cursor-pointer truncate text-sm leading-5 font-medium after:absolute after:inset-0"
         >
           {video.title}
         </label>
-        <div className="flex text-xs leading-4 text-neutral-600 dark:text-neutral-400">
+        <div className="flex text-xs leading-4 text-muted">
           {onOpenChannel ? (
             // z-10 puts the button above the label. The negative margin makes it easier to touch.
             <button
               type="button"
               onClick={() => onOpenChannel(video.channelId, video.channelTitle)}
-              className="relative z-10 -my-1 -ml-1 truncate py-1 pl-1 font-medium text-rose-800 dark:text-rose-300"
+              className={`relative z-10 -my-1 -ml-1 truncate py-1 pl-1 font-semibold ${channelColor(video.channelId)}`}
             >
               {video.channelTitle}
             </button>
           ) : (
-            <span className="truncate font-medium">{video.channelTitle}</span>
+            <span className={`truncate font-semibold ${channelColor(video.channelId)}`}>{video.channelTitle}</span>
           )}
           <span className="shrink-0 whitespace-pre tabular-nums">
             {" · "}

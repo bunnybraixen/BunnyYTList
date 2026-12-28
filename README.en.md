@@ -7,7 +7,7 @@ phone app. It gathers what was published in the last 3 weeks, filters it and
 creates a playlist in your account with the ones you pick. I built it for personal use and to learn
 C#, .NET and Next.js.
 
-![Video list, confirmation to replace a playlist, and finished playlist](docs/screenshot.png)
+![List in light mode, list in dark mode, and confirmation to replace a playlist](docs/screenshot.png)
 
 *Screenshot with made-up videos. The interface is in Spanish.*
 

@@ -3,15 +3,15 @@ import Link from "next/link";
 
 export const metadata: Metadata = { title: "Privacidad · BunnyYTList" };
 
-const link = "underline";
+const link = "font-semibold text-accent underline underline-offset-2";
 
 export default function PrivacyPage() {
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-4 p-4 pt-[calc(1rem+env(safe-area-inset-top))] text-sm leading-6">
       <Link href="/" className={link}>
-        Volver
+        ‹ Volver
       </Link>
-      <h1 className="text-xl font-semibold">Privacidad</h1>
+      <h1 className="text-xl font-extrabold">Privacidad</h1>
       <p>
         BunnyYTList es una app personal que usa los servicios de la API de YouTube. Solo pueden entrar los correos
         que autoriza quien la administra. Al usarla aceptas los{" "}
@@ -25,7 +25,7 @@ export default function PrivacyPage() {
         .
       </p>
 
-      <h2 className="font-semibold">Qué guarda</h2>
+      <h2 className="font-bold">Qué guarda</h2>
       <ul className="list-disc pl-5">
         <li>Tu correo y el identificador de tu cuenta de Google, para reconocerte.</li>
         <li>El permiso que entrega Google, cifrado. Nunca llega al navegador.</li>
@@ -37,13 +37,13 @@ export default function PrivacyPage() {
         tiene publicidad ni analítica.
       </p>
 
-      <h2 className="font-semibold">Para qué lo usa</h2>
+      <h2 className="font-bold">Para qué lo usa</h2>
       <p>
         Para mostrarte los videos y para crear o reemplazar playlists cuando tú lo confirmas. No comparte tus datos
         con nadie más que con Google y con los servicios donde está alojada la app.
       </p>
 
-      <h2 className="font-semibold">Cómo borrar todo</h2>
+      <h2 className="font-bold">Cómo borrar todo</h2>
       <p>
         El botón “Desconectar y borrar mis datos”, al final de la lista, quita el permiso y borra tus datos en el
         momento. También puedes quitar el permiso desde{" "}

@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { api, errorCode, type SyncStatus } from "@/lib/api";
 import { formatDateTime } from "@/lib/dates";
 import { errorMessage } from "@/lib/messages";
+import { textButton } from "@/lib/styles";
 import { wait } from "@/lib/wait";
 
 type Props = { onSynced: () => void; onReconnectNeeded: () => void };
@@ -75,7 +76,7 @@ export default function SyncBar({ onSynced, onReconnectNeeded }: Props) {
     : status?.error && !isBusy && errorMessage(status.error, "La sincronización falló.");
 
   return (
-    <section className="border-y border-neutral-200 px-3 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
+    <section className="px-3 text-xs text-muted">
       <div className="flex items-center justify-between gap-3">
         <span role="status">
           {isBusy
@@ -85,12 +86,12 @@ export default function SyncBar({ onSynced, onReconnectNeeded }: Props) {
               : "Sin sincronizar"}
           {status && ` · Cuota ${status.quotaUsed} de ${status.quotaLimit}`}
         </span>
-        <button className="py-2 underline disabled:opacity-50" disabled={isBusy} onClick={syncNow}>
+        <button className={`${textButton} py-1.5`} disabled={isBusy} onClick={syncNow}>
           Sincronizar
         </button>
       </div>
       {error && (
-        <p role="alert" className="pb-1 text-red-700 dark:text-red-400">
+        <p role="alert" className="pb-1 text-danger">
           {error}
         </p>
       )}

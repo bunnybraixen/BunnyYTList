@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import VideoRow from "@/components/VideoRow";
 import { api, type Video, type VideoPage } from "@/lib/api";
+import { list, textButton } from "@/lib/styles";
 
 type Props = {
   query: string;
@@ -76,7 +77,7 @@ export default function VideoList({ query, version, note, hidden, selected, onTo
       {hasFailed && !isCurrent && (
         <p role="alert" className="px-3 py-4 text-sm">
           No se pudieron cargar los videos.{" "}
-          <button className="py-2 underline" onClick={() => setRetries((n) => n + 1)}>
+          <button className={`${textButton} py-2`} onClick={() => setRetries((n) => n + 1)}>
             Reintentar
           </button>
         </p>
@@ -85,13 +86,13 @@ export default function VideoList({ query, version, note, hidden, selected, onTo
       {result && (
         // Old results stay visible, but dimmed, while the new ones arrive.
         <div className={isCurrent ? "" : "opacity-50"}>
-          <p role="status" className="px-3 py-1 text-xs text-neutral-600 dark:text-neutral-400">
+          <p role="status" className="px-3 pb-1 text-xs text-muted">
             {result.page.total === 0
               ? "Ningún video con estos filtros"
               : `${result.page.total} ${result.page.total === 1 ? "video" : "videos"}`}
             {note && ` · ${note}`}
           </p>
-          <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+          <ul className={list}>
             {result.page.items.map((video) => (
               <VideoRow
                 key={video.id}
@@ -103,7 +104,7 @@ export default function VideoList({ query, version, note, hidden, selected, onTo
             ))}
           </ul>
           {nextCursor && (
-            <button ref={moreButton} onClick={loadMore} className="w-full py-4 text-sm underline">
+            <button ref={moreButton} onClick={loadMore} className={`${textButton} w-full py-4 text-sm`}>
               {isLoadingMore ? "Cargando…" : hasFailed ? "No se pudieron cargar más. Reintentar" : "Mostrar más"}
             </button>
           )}

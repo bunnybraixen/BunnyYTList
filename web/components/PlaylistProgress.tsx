@@ -83,7 +83,7 @@ export default function PlaylistProgress({ jobId, onHide, onClose, onReconnectNe
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 role="status" className="text-lg font-semibold break-words">
+      <h2 role="status" className="text-lg font-bold break-words">
         {job.status === "running" && `Creando “${job.name}”…`}
         {job.status === "completed" && (added.length > 0 ? `“${job.name}” está lista` : "No se pudo agregar ningún video")}
         {job.status === "incomplete" && `“${job.name}” quedó incompleta`}
@@ -94,7 +94,7 @@ export default function PlaylistProgress({ jobId, onHide, onClose, onReconnectNe
           aria-label="Videos agregados"
           max={job.items.length}
           value={added.length}
-          className="h-2 w-full accent-rose-600"
+          className="h-2 w-full"
         />
         <p className="text-sm">
           {added.length} de {job.items.length} videos agregados
@@ -102,7 +102,7 @@ export default function PlaylistProgress({ jobId, onHide, onClose, onReconnectNe
       </div>
 
       {job.error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {errorMessage(job.error, "Algo falló.")}
         </p>
       )}
@@ -114,7 +114,7 @@ export default function PlaylistProgress({ jobId, onHide, onClose, onReconnectNe
             {missing.map((item) => (
               <li key={item.videoId}>
                 {item.title}
-                <span className="text-neutral-600 dark:text-neutral-400">
+                <span className="text-muted">
                   {" — "}
                   {item.status === "pending" ? "Quedó pendiente." : errorMessage(item.error ?? "", "Falló.")}
                 </span>

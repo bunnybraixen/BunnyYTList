@@ -1,1 +1,99 @@
 @import "tailwindcss";
+
+/* The whole palette lives here. Each color has a light and a dark value, so the
+   components say "bg-surface" or "text-accent" and never think about dark mode. */
+:root {
+  --bg: #f5f3fa;
+  --glow: rgb(109 53 209 / 0.2);
+  --surface: #ffffff;
+  --subtle: #eee9f8;
+  --ink: #1a132c;
+  --muted: #5d5278;
+  --accent: #6b35c9;
+  --accent-ink: #ffffff;
+  --accent-soft: #ede5fa;
+  --line: #e2dcf0;
+  --danger: #b4234a;
+  --channel-1: #5b21b6;
+  --channel-2: #9d174d;
+  --channel-3: #0f766e;
+  --channel-4: #1e40af;
+  --shadow: 0 1px 2px rgb(26 19 44 / 0.05), 0 6px 20px rgb(26 19 44 / 0.07);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #120e1f;
+    --glow: rgb(145 92 246 / 0.34);
+    --surface: #1b1530;
+    --subtle: #241c3f;
+    --ink: #f1ecfc;
+    --muted: #a69ac4;
+    --accent: #f3bc4e;
+    --accent-ink: #171128;
+    --accent-soft: #392c35;
+    --line: #2d244b;
+    --danger: #fda4af;
+    --channel-1: #c4b5fd;
+    --channel-2: #f9a8d4;
+    --channel-3: #5eead4;
+    --channel-4: #93c5fd;
+    --shadow: 0 2px 6px rgb(0 0 0 / 0.25), 0 8px 24px rgb(0 0 0 / 0.28);
+  }
+}
+
+/* Turns the variables into Tailwind classes: bg-surface, text-muted, border-line... */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
+  --color-channel-1: var(--channel-1);
+  --color-channel-2: var(--channel-2);
+  --color-channel-3: var(--channel-3);
+  --color-channel-4: var(--channel-4);
+  --shadow-card: var(--shadow);
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  min-height: 100dvh;
+  /* It fades out before the filters, which have a plain background when they stick to the top. */
+  background: radial-gradient(60rem 10rem at 50% -3rem, var(--glow), transparent 70%) no-repeat;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Browsers draw their own progress bar and need their own selectors to change it. */
+progress {
+  appearance: none;
+  border: 0;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--subtle);
+}
+progress::-webkit-progress-bar {
+  background: var(--subtle);
+}
+progress::-webkit-progress-value {
+  border-radius: 99px;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+progress::-moz-progress-bar {
+  background: var(--accent);
+}

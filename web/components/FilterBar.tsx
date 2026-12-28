@@ -12,7 +12,7 @@ type Props = {
 
 // Text of 16px (text-base): with less, iOS zooms the page when the field gets the focus.
 const field =
-  "h-9 min-w-0 rounded-lg border border-neutral-300 bg-transparent px-2 text-base dark:border-neutral-700 dark:bg-neutral-950";
+  "h-9 min-w-0 rounded-xl border border-line bg-surface px-2.5 text-base placeholder:text-muted";
 
 export default function FilterBar({ filters, onChange, channels, shorts, onShortsChange }: Props) {
   const set = (changes: Partial<Filters>) => onChange({ ...filters, ...changes });
@@ -20,7 +20,7 @@ export default function FilterBar({ filters, onChange, channels, shorts, onShort
   const dateLimits = { min: addDays(today, -21), max: today };
 
   return (
-    <div className="flex flex-col gap-2 py-2">
+    <div className="flex flex-col gap-1.5 py-1.5">
       <div className="flex gap-2 px-3">
         <input
           type="search"
@@ -52,7 +52,7 @@ export default function FilterBar({ filters, onChange, channels, shorts, onShort
             {period.label}
           </Chip>
         ))}
-        <span className="my-1.5 w-px shrink-0 bg-neutral-300 dark:bg-neutral-700" />
+        <span className="my-1.5 w-px shrink-0 bg-line" />
         <Chip pressed={shorts.hide} onClick={() => onShortsChange({ ...shorts, hide: !shorts.hide })}>
           Sin cortos
         </Chip>
@@ -106,7 +106,7 @@ export function Chip({ pressed, onClick, children }: { pressed: boolean; onClick
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className="h-9 shrink-0 rounded-full border border-neutral-300 px-2.5 text-sm whitespace-nowrap aria-pressed:border-rose-700 aria-pressed:bg-rose-700 aria-pressed:text-white dark:border-neutral-700"
+      className="h-9 shrink-0 rounded-full border border-line bg-surface px-2.5 text-sm font-semibold whitespace-nowrap transition active:scale-95 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-ink"
     >
       {children}
     </button>

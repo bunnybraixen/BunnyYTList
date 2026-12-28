@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f3fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#120e1f" },
   ],
   viewportFit: "cover", // use the whole iPhone screen; the env(safe-area-*) paddings avoid the notch
 };
@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
-      <body className="bg-white pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+      <body className="pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-ink">
         {children}
       </body>
     </html>

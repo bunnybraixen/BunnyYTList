@@ -9,6 +9,7 @@ import VideoList from "@/components/VideoList";
 import VideoRow from "@/components/VideoRow";
 import { api, type Channel, type Video } from "@/lib/api";
 import { channelQuery, videosQuery, type Filters, type ShortsFilter } from "@/lib/filters";
+import { list, textButton } from "@/lib/styles";
 import { useStoredState } from "@/lib/useStoredState";
 
 // A view opened on top of the main list. The main list stays in the page, hidden, and keeps its place.
@@ -76,18 +77,18 @@ export default function VideoBrowser({ onReconnectNeeded }: { onReconnectNeeded:
   const listProps = { version, note, selected, onToggle: toggle };
 
   return (
-    <div className="pb-[calc(3.5rem+env(safe-area-inset-bottom))]">
+    <div className="pb-[calc(4rem+env(safe-area-inset-bottom))]">
       <div hidden={view !== null}>
         <SyncBar onSynced={() => setVersion((n) => n + 1)} onReconnectNeeded={onReconnectNeeded} />
       </div>
 
-      <div className="sticky top-0 z-20 border-b border-neutral-200 bg-white pt-[env(safe-area-inset-top)] dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="sticky top-0 z-20 bg-bg/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         {view ? (
           <div className="flex items-center gap-3 px-3 py-2">
-            <button className="shrink-0 py-2 text-sm underline" onClick={() => window.history.back()}>
-              Volver
+            <button className={`${textButton} shrink-0 py-2 text-sm`} onClick={() => window.history.back()}>
+              ‹ Volver
             </button>
-            <h2 className="mr-auto truncate font-semibold">
+            <h2 className="mr-auto truncate font-bold">
               {view.type === "channel" ? view.title : "Tu selección"}
             </h2>
             {view.type === "channel" && (
@@ -115,7 +116,7 @@ export default function VideoBrowser({ onReconnectNeeded }: { onReconnectNeeded:
       />
       {view?.type === "channel" && <VideoList {...listProps} query={channelQuery(view.id, shorts)} />}
       {view?.type === "selection" && (
-        <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+        <ul className={list}>
           {selectedVideos.map((video) => (
             <VideoRow key={video.id} video={video} selected onToggle={toggle} />
           ))}

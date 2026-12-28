@@ -7,7 +7,7 @@ app del celular. Reúne lo publicado en las últimas 3 semanas, lo filtra y crea
 una playlist en tu cuenta con los que marques. Lo hice para uso personal y para aprender
 C#, .NET y Next.js.
 
-![Lista de videos, confirmación para reemplazar una playlist y playlist terminada](docs/screenshot.png)
+![Lista en modo claro, lista en modo oscuro y confirmación para reemplazar una playlist](docs/screenshot.png)
 
 *Captura con videos ficticios.*
 

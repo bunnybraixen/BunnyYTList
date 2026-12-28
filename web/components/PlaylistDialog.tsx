@@ -25,7 +25,7 @@ export default function PlaylistDialog({ videos, jobId, onJobStarted, onJobClose
       ref={dialog}
       aria-label="Crear playlist"
       onClose={onHide}
-      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-neutral-900 backdrop:bg-black/50 sm:mb-auto sm:max-w-md sm:rounded-2xl dark:bg-neutral-900 dark:text-neutral-100"
+      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border border-line bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-ink shadow-card backdrop:bg-[#120e1f]/60 backdrop:backdrop-blur-xs sm:mb-auto sm:max-w-md sm:rounded-2xl"
     >
       {jobId === null ? (
         <PlaylistForm videos={videos} onCreated={onJobStarted} onCancel={onHide} onReconnectNeeded={onReconnectNeeded} />
