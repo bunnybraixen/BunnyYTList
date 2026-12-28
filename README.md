@@ -21,7 +21,7 @@ C#, .NET y Next.js.
 - Crea una playlist con los videos marcados. Muestra el costo antes de confirmar y
   permite reintentar solo los que fallen.
 - Si ya existe una playlist con ese nombre, ofrece reemplazarla.
-- Se adapta al teléfono, con modo claro y oscuro.
+- Se instala en el iPhone como una app, o se usa desde el navegador. Tiene modo claro y oscuro.
 
 ## Arquitectura
 
@@ -147,16 +147,17 @@ Parámetros de `/api/videos`: `from`, `to`, `channelId`, `q`, `minSeconds` y
 ### Limitaciones conocidas
 
 - YouTube no informa qué videos son Shorts. Se ocultan por duración, así que es aproximado.
-- Con la app de Google en modo Testing, el permiso caduca a los 7 días y hay que volver a conectar.
+- Con la app de Google en modo Testing, el permiso caduca a los 7 días. La guía de despliegue explica cómo evitarlo.
 - La cuota que se muestra es un conteo propio. La oficial está en Google Cloud.
 - Agregar un video cuesta 50 unidades de las 10.000 diarias: unos 190 videos por día.
 - Al reemplazar una playlist, cambia su enlace.
 - La búsqueda distingue tildes.
+- La app instalada necesita conexión: no guarda videos para verlos sin internet.
 
-## Roadmap
+## Publicarla
 
-- PWA instalable en iPhone
-- Guía de despliegue
+La [guía de despliegue](docs/despliegue.md) explica paso a paso cómo publicarla con los
+planes gratuitos de Vercel, Render y Neon, y cómo instalarla en el iPhone.
 
 ## Uso de los datos
 

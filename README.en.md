@@ -21,7 +21,7 @@ C#, .NET and Next.js.
 - Creates a playlist with the selected videos. It shows the cost before confirming and
   lets you retry only the ones that fail.
 - If a playlist with that name already exists, it offers to replace it.
-- Adapts to phones, with light and dark mode.
+- Installs on an iPhone like an app, or runs in the browser. It has light and dark mode.
 
 ## Architecture
 
@@ -147,16 +147,17 @@ Parameters of `/api/videos`: `from`, `to`, `channelId`, `q`, `minSeconds` and
 ### Known limitations
 
 - YouTube doesn't say which videos are Shorts. They are hidden by duration, so it's approximate.
-- With the Google app in Testing mode, the permission expires after 7 days and you must reconnect.
+- With the Google app in Testing mode, the permission expires after 7 days. The deployment guide explains how to avoid it.
 - The quota shown is our own count. The official one is in Google Cloud.
 - Adding a video costs 50 of the 10,000 daily units: about 190 videos per day.
 - Replacing a playlist changes its link.
 - Search is accent-sensitive.
+- The installed app needs a connection: it does not store videos for offline use.
 
-## Roadmap
+## Deployment
 
-- Installable PWA on iPhone
-- Deployment guide
+The [deployment guide](docs/despliegue.md) (in Spanish) explains step by step how to publish
+it with the free plans of Vercel, Render and Neon, and how to install it on an iPhone.
 
 ## Data use
 
