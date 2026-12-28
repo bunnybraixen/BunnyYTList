@@ -25,7 +25,10 @@ if (missing.Count > 0)
     throw new InvalidOperationException($"Missing settings: {string.Join(", ", missing)}. Check your .env file.");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(config.GetConnectionString("Default")));
+    options.UseNpgsql(
+        config.GetConnectionString("Default"),
+        // Free databases go to sleep: the first connection may fail while they wake up.
+        npgsql => npgsql.EnableRetryOnFailure()));
 
 builder.Services.AddDataProtection()
     .SetApplicationName("BunnyYTList")
@@ -60,6 +63,7 @@ using (var scope = app.Services.CreateScope())
 var publicUrl = new Uri(config["PublicUrl"]!);
 app.Use((context, next) =>
 {
+    context.Response.Headers.CacheControl = "no-store"; // personal data: no proxy may keep a copy
     context.Request.Scheme = publicUrl.Scheme;
     context.Request.Host = new HostString(publicUrl.Authority); // without the default port: Google compares it exactly
     return next(context);

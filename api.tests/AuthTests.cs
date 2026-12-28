@@ -139,6 +139,27 @@ public class AuthTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task User_can_disconnect_even_if_the_encryption_key_was_lost()
+    {
+        await ApiFactory.LoginAsync(_browser);
+        await _factory.QueryDbAsync(db => db.Users.ExecuteUpdateAsync(
+            set => set.SetProperty(u => u.EncryptedRefreshToken, "unreadable")));
+
+        var response = await _browser.DeleteAsync("/api/auth/connection");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(0, await _factory.QueryDbAsync(db => db.Users.CountAsync()));
+    }
+
+    [Fact]
+    public async Task Answers_are_never_cached()
+    {
+        var response = await _browser.GetAsync("/api/me");
+
+        Assert.True(response.Headers.CacheControl!.NoStore);
+    }
+
+    [Fact]
     public async Task Disconnect_revokes_the_token_and_deletes_the_user()
     {
         await ApiFactory.LoginAsync(_browser);

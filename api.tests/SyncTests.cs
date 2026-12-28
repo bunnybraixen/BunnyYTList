@@ -209,6 +209,20 @@ public class SyncTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Server_syncs_stale_users_when_it_starts()
+    {
+        // The user exists and was never synced. The server wakes up, without anyone asking for a sync.
+        var restarted = new ApiFactory { ConnectionString = _factory.ConnectionString };
+        restarted.YouTube.AddChannel("UC1", "Uno");
+        _ = restarted.Services;
+
+        for (var i = 0; i < 100 && (await UserAsync()).LastSyncedAt is null; i++)
+            await Task.Delay(50);
+
+        Assert.NotNull((await UserAsync()).LastSyncedAt);
+    }
+
+    [Fact]
     public async Task Quota_is_added_up_even_with_simultaneous_calls()
     {
         var tracker = (IQuotaTracker)_factory.Services.GetService(typeof(IQuotaTracker))!;
