@@ -159,6 +159,8 @@ Parámetros de `/api/videos`: `from`, `to`, `channelId`, `q`, `minSeconds` y
 La [guía de despliegue](docs/despliegue.md) explica paso a paso cómo publicarla con los
 planes gratuitos de Vercel, Render y Neon, y cómo instalarla en el iPhone.
 
+También puedes usar [tu propio Ubuntu Server](docs/servidor-propio.md), con Docker y Tailscale.
+
 ## Uso de los datos
 
 Los datos provienen de la API de YouTube. Los videos se borran a los 21 días de

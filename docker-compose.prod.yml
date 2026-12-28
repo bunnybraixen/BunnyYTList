@@ -1,0 +1,42 @@
+# For your own server: docker compose -f docker-compose.prod.yml up -d --build
+name: bunnyytlist-prod
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped # starts again after a failure or a reboot
+    environment:
+      POSTGRES_USER: bunny
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set it in .env}
+      POSTGRES_DB: bunny
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bunny"]
+      interval: 5s
+      retries: 15
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Default: Host=db;Username=bunny;Password=${POSTGRES_PASSWORD};Database=bunny;GSS Encryption Mode=Disable
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      AllowedEmails: ${ALLOWED_EMAILS:-}
+      PublicUrl: ${PUBLIC_URL:-}
+      DataProtectionCert: ${DATA_PROTECTION_CERT:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000" # only this server can reach it: Tailscale adds HTTPS and publishes it
+    depends_on:
+      - api
+
+volumes:
+  db-data:

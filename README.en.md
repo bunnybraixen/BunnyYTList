@@ -159,6 +159,8 @@ Parameters of `/api/videos`: `from`, `to`, `channelId`, `q`, `minSeconds` and
 The [deployment guide](docs/despliegue.md) (in Spanish) explains step by step how to publish
 it with the free plans of Vercel, Render and Neon, and how to install it on an iPhone.
 
+You can also use [your own Ubuntu Server](docs/servidor-propio.md), with Docker and Tailscale (in Spanish).
+
 ## Data use
 
 The data comes from the YouTube API. Videos are deleted 21 days after being
