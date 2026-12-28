@@ -25,6 +25,7 @@ export default function SyncBar({ onSynced, onReconnectNeeded }: Props) {
       try {
         await api(`/sync?onlyIfStale=${request.onlyIfStale}`, { method: "POST" });
 
+        setFailed(false);
         let didWait = false;
         while (!cancelled) {
           const current = await api<SyncStatus>("/sync");
@@ -52,6 +53,15 @@ export default function SyncBar({ onSynced, onReconnectNeeded }: Props) {
       cancelled = true;
     };
   }, [request]);
+
+  // An installed app is often resumed instead of opened again, so check the data then too.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") setRequest({ onlyIfStale: true });
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
 
   function syncNow() {
     setFailed(false);

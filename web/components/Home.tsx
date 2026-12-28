@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import VideoBrowser from "@/components/VideoBrowser";
 import { api, ApiError, type Me } from "@/lib/api";
@@ -44,7 +45,7 @@ export default function Home({ loginError }: { loginError?: string }) {
     }
   }
 
-  if (session === "loading") return <p className="p-4 text-sm">Cargando…</p>;
+  if (session === "loading") return <Loading />;
 
   if (session === "error")
     return <p className="p-4 text-sm">El servidor no responde. Recarga la página en unos segundos.</p>;
@@ -60,6 +61,9 @@ export default function Home({ loginError }: { loginError?: string }) {
           </p>
         )}
         <LoginLink>Entrar con Google</LoginLink>
+        <Link href="/privacidad" className="text-center text-sm underline">
+          Privacidad
+        </Link>
       </main>
     );
 
@@ -84,10 +88,13 @@ export default function Home({ loginError }: { loginError?: string }) {
         <VideoBrowser onReconnectNeeded={() => setSession({ ...session, needsReconnect: true })} />
       )}
 
-      <footer className="px-3 pb-24 text-sm">
+      <footer className="flex justify-between gap-4 px-3 pb-24 text-sm">
         <button className="py-2 text-red-700 underline dark:text-red-400" onClick={disconnect}>
           Desconectar y borrar mis datos
         </button>
+        <Link href="/privacidad" className="py-2 underline">
+          Privacidad
+        </Link>
       </footer>
     </main>
   );
@@ -102,5 +109,20 @@ function LoginLink({ children }: { children: React.ReactNode }) {
     >
       {children}
     </a>
+  );
+}
+
+function Loading() {
+  const [isSlow, setIsSlow] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSlow(true), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <p role="status" className="p-4 pt-[calc(1rem+env(safe-area-inset-top))] text-sm">
+      {isSlow ? "El servidor estaba dormido y está despertando. Puede tardar cerca de un minuto…" : "Cargando…"}
+    </p>
   );
 }

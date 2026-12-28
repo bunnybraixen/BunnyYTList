@@ -13,7 +13,7 @@ export default function SelectionBar({ videos, hasJob, onReview, onClear, onOpen
   const seconds = videos.reduce((total, video) => total + (video.durationSeconds ?? 0), 0);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-300 bg-white pb-[env(safe-area-inset-bottom)] dark:border-neutral-700 dark:bg-neutral-900">
+    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-300 bg-white pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] dark:border-neutral-700 dark:bg-neutral-900">
       <div className="mx-auto flex h-14 max-w-2xl items-center gap-4 px-3 text-sm">
         <p role="status" className="mr-auto leading-tight">
           <strong>{videos.length}</strong> {videos.length === 1 ? "video" : "videos"}
