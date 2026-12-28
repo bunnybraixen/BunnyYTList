@@ -27,7 +27,7 @@ public class AuthTests : IAsyncLifetime
         Assert.Equal("accounts.google.com", url.Host);
         Assert.Equal("https://bunny.test/api/auth/google/callback", query["redirect_uri"]);
         Assert.Equal("offline", query["access_type"]);
-        Assert.Equal("consent", query["prompt"]);
+        Assert.Equal("select_account consent", query["prompt"]);
         Assert.Equal($"openid email {AuthSetup.YouTubeScope}", query["scope"]);
         Assert.NotEmpty(query["state"].ToString());
     }

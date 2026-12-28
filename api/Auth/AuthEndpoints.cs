@@ -20,7 +20,9 @@ public static class AuthEndpoints
             {
                 RedirectUri = "/",
                 IsPersistent = true, // keep the session after closing the browser
-                Prompt = "consent",  // without this Google sends the refresh token only the first time
+                // select_account: always lets the user choose, because the phone's default account may be another one.
+                // consent: without it Google sends the refresh token only the first time.
+                Prompt = "select_account consent",
             };
             return Results.Challenge(properties, [GoogleDefaults.AuthenticationScheme]);
         });
